@@ -10,7 +10,7 @@ The official AbuseZero package covers server evaluations, browser protection and
 npm install abusezero
 ```
 
-Server calls and the command line require Node 22 or later.
+Server calls and the command line require Node.js 22 or later.
 
 ## Server
 
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
 CommonJS uses `require("abusezero/server")`. Keep server imports and SECRET KEYS in your backend. The package has no root import; choose the entry point for your runtime.
 
-On Node, the client keeps its connection to AbuseZero open for up to 50 idle seconds, so occasional evaluations skip opening a new one. When your app routes `fetch` through a proxy, the client sends its requests through `fetch` instead. You can also pass your own `fetch` in the options.
+On Node.js, the client keeps its connection to AbuseZero open for up to 50 idle seconds, so occasional evaluations skip opening a new one. When your app routes `fetch` through a proxy, the client sends its requests through `fetch` instead. You can also pass your own `fetch` in the options.
 
 ### Scopes
 
@@ -121,7 +121,7 @@ const { deviceToken } = await observe({ key: "pk_…", claimId });
 For script-based integrations, load the standalone browser build with your PUBLISHABLE KEY in its address. It reports in by itself:
 
 ```html
-<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.14.0.js?key=pk_…"></script>
+<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.14.1.js?key=pk_…"></script>
 ```
 
 ## Command line
@@ -141,18 +141,43 @@ abusezero benefits list --output table
 - **Input:** pass fields as options, such as `--expires-in-days 30`, or a JSON object with `--input file.json` or `--input -`.
 - **Output:** JSON by default. Add `--output table` for a readable table.
 - **Changes:** each change prints its idempotency key. Retry with `--idempotency-key <key>` to repeat it safely. Permanent actions ask you to confirm; add `--yes` in scripts.
-- **Exit codes:** 0 success, 1 failure, 2 invalid input, 3 sign-in needed, 4 permission denied, 5 not found, 6 conflict, 7 temporarily unavailable.
+- **Exit codes:** 0 success, 1 failure, 2 invalid input, 3 sign-in needed, 4 permission denied, 5 not found, 6 conflict, 7 temporarily unavailable. When the sign-in service is unavailable, commands exit with 7 and your sign-in stays.
 - **Sign-in storage:** sign-ins are stored only on your computer, in a file only your account can read. A sign-in renews each time it's used and ends after one year unused. `abusezero logout` revokes the sign-in and deletes it.
 - **Environment variables:**
   - `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET` select a machine client.
   - `ABUSEZERO_CONFIG_DIR` changes where sign-ins are stored.
   - `ABUSEZERO_AGENT` names your agent and its run, such as `name=Release bot; run=run_42`, in the workspace's audit trail and request logs.
+  - `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` send connections through a proxy, on Node.js 22.21 or later.
 
 ## MCP
 
-AI apps that support remote MCP connect directly to `https://mcp.abusezero.com/mcp` and sign in through the browser.
+AI apps that support remote MCP connect directly to `https://mcp.abusezero.com/mcp` and sign in through the browser. Name the server `abusezero`. Most apps take the address as `url` under `mcpServers`:
 
-For apps that run local MCP servers, use `abusezero mcp`. It uses `ABUSEZERO_API_KEY` when set, then a machine client from `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET`, and otherwise your command-line sign-in. With none of them, it offers the public tools, which need no sign-in. Apps that haven't signed in can also connect to `https://mcp.abusezero.com/mcp/public` for the public tools.
+```json
+{
+  "mcpServers": {
+    "abusezero": { "url": "https://mcp.abusezero.com/mcp" }
+  }
+}
+```
+
+Other apps name the field `serverUrl` or `httpUrl`, list servers under `servers` with `"type": "http"`, or add servers in their settings or with a command. Check your app's MCP settings.
+
+For apps that run local MCP servers, use `abusezero mcp`:
+
+```json
+{
+  "mcpServers": {
+    "abusezero": { "command": "npx", "args": ["-y", "abusezero@latest", "mcp"] }
+  }
+}
+```
+
+On Windows, if the app can't find `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "abusezero@latest", "mcp"]`. The local server uses `ABUSEZERO_API_KEY` when set, then a machine client from `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET`, and otherwise your command-line sign-in. With none of them, it offers the public tools, which need no sign-in. Run `abusezero login` while the app is open, and the server picks up the sign-in without a restart. Apps that haven't signed in can also connect to `https://mcp.abusezero.com/mcp/public` for the public tools.
+
+## Upgrade to 0.14.1
+
+CLI commands that run at the same time renew the sign-in one at a time, and a short outage no longer ends it. It needs Node.js 22 or later, and uses `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` on Node.js 22.21 or later. The local MCP server (`abusezero mcp`) picks up a new sign-in without a restart and acts in your selected workspace. Nothing else changes, and pages that load the standalone script at its `0.14.0` address keep working.
 
 ## Upgrade to 0.14.0
 

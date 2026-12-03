@@ -511,23 +511,26 @@ declare class AbuseZero {
         plan: "payg" | "pro" | "scale";
         interval?: "month" | "year" | null;
         promo_code?: string;
+        currency?: string;
     }): Promise<Record<string, unknown>>;
     updateBillingDetails(input: Record<string, unknown>, idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** `credits` is the alert level, or null to be alerted by your usage pace. */
-    setLowCreditAlert(credits: number | null, idempotencyKey: string): Promise<Record<string, unknown>>;
     /** Over your plan limits: keep one benefit or member active and pause another. */
     chooseWhatStaysActive(input: {
         kind: "benefit" | "member";
         keep_active: string;
         pause: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
+    /** `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. */
     setAutoReload(input: {
         enabled: boolean;
         threshold: number | null;
-        amount_dollars: number | null;
-        monthly_cap_dollars?: number | null;
+        amount: number | null;
+        currency?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    buyCredits(amountDollars: number, idempotencyKey: string): Promise<Record<string, unknown>>;
+    /** `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. */
+    buyCredits(amount: number, idempotencyKey: string, currency?: string): Promise<Record<string, unknown>>;
+    /** Changes the workspace's currency. The plan and credit packs switch at once, and nothing is charged when it changes. */
+    changeCurrency(currency: string, idempotencyKey: string): Promise<Record<string, unknown>>;
     retryCreditPurchase(id: string, input: {
         payment_method_id?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
@@ -649,11 +652,18 @@ declare class AbuseZeroPublic {
     versions(): Promise<Record<string, unknown>>;
     serviceStatus(): Promise<Record<string, unknown>>;
     contacts(): Promise<Record<string, unknown>>;
-    /** Sends a message to the sales team about an Enterprise plan. Retrying with the same key sends nothing new. */
+    /** Asks the sales team about an Enterprise plan. Give a company or a message; the other answers are optional.
+     * Retrying with the same key and answers sends nothing new. */
     contactSales(input: {
         name: string;
         email: string;
-        message: string;
+        company?: string;
+        website?: string;
+        role?: "founder" | "engineering" | "product" | "trust_and_safety" | "finance_or_operations" | "other";
+        monthly_claims?: "under_100k" | "100k_to_1m" | "1m_to_10m" | "over_10m";
+        needs?: ("custom_volume" | "rate_limits_and_retention" | "sso" | "sla" | "contract_and_invoicing" | "custom_integrations" | "success_manager")[];
+        timeline?: "immediately" | "this_quarter" | "three_to_six_months" | "exploring";
+        message?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
     /** Sends a request to support without an account. Retrying with the same key returns the same reference. */
     contactSupport(input: {
@@ -666,12 +676,12 @@ declare class AbuseZeroPublic {
         request_id?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
     /** Starts agent onboarding for a new workspace. Give the person `approval_url`; keep `secret` to yourself. Leave
-     * `credit_pack_dollars` out for AbuseZero's default credit pack, and `interval` out for monthly. */
+     * `credit_pack_amount` out for AbuseZero's default credit pack, and `interval` out for monthly. */
     startOnboarding(input: {
         workspace_name: string;
         plan: "payg" | "pro" | "scale";
         interval?: "month" | "year";
-        credit_pack_dollars?: number;
+        credit_pack_amount?: number;
     }): Promise<OnboardingSession>;
     /** An onboarding session's status: `waiting`, `ready`, `collected`, `declined` or `expired`. With `wait`, up to 25
      * seconds, it waits for the person. Once it's `ready`, collect the sign-in from `sign_in.token_endpoint`. */
@@ -690,8 +700,9 @@ type OnboardingSession = {
     workspace_name: string;
     plan: "payg" | "pro" | "scale";
     interval: "month" | "year" | null;
-    credit_pack_dollars: number | null;
-    amount_cents: number;
+    currency: string;
+    credit_pack_amount: number | null;
+    amount: number;
 };
 /** Where an onboarding session stands, and once the person paid, how to collect the sign-in for the new workspace. */
 type OnboardingStatus = {
