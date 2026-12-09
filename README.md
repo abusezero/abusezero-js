@@ -65,7 +65,7 @@ const event = verifyWebhook({
 
 `verifyWebhook()` checks an AbuseZero webhook request and returns its event. It throws `WebhookVerificationError` when the request isn't signed with the endpoint's `whsk_` secret, was changed, or is more than 5 minutes old (`toleranceSeconds` changes this). During a secret rotation, pass both secrets as an array; an entry that isn't set is skipped, so delete the old variable when the rotation ends rather than setting it to an empty value. A secret that isn't a complete `whsk_` signing secret throws a `TypeError` before the request is checked. Reply with a `2xx` status within 10 seconds and process the event afterwards. An event can arrive more than once: skip IDs you already handled.
 
-Add endpoints in **Developers → API & Webhooks → Webhooks**, or with `createWebhookEndpoint()`, then read the endpoint's secret with `webhookSigningSecret()`, which needs an OAuth sign-in or a machine client. The guide is at https://docs.abusezero.com/docs/guides/receive-webhooks.
+Add endpoints in **Developers → API & Webhooks → Webhooks**, or with `createWebhookEndpoint()`, whose response shows the endpoint's signing secret once, in `secret`. Reading it again with `webhookSigningSecret()` needs an OAuth sign-in or a machine client. The guide is at https://docs.abusezero.com/docs/guides/receive-webhooks.
 
 ### Errors
 
@@ -121,7 +121,7 @@ const { deviceToken } = await observe({ key: "pk_…", claimId });
 For script-based integrations, load the standalone browser build with your PUBLISHABLE KEY in its address. It reports in by itself:
 
 ```html
-<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.14.1.js?key=pk_…"></script>
+<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.15.0.js?key=pk_…"></script>
 ```
 
 ## Command line
@@ -136,7 +136,7 @@ abusezero workspaces use 74999074913993548694
 abusezero benefits list --output table
 ```
 
-- **Signing in:** `abusezero login` opens your browser. On a machine without a browser, use `abusezero login --device` and enter the code on another device. For scripts, CI and cloud agents, set `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET` to a machine client from Developers → OAuth apps in the dashboard.
+- **Signing in:** `abusezero login` opens your browser. On a machine without a browser, use `abusezero login --device`, open the link it shows on another device and approve its code. For scripts, CI and cloud agents, set `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET` to a machine client from Developers → OAuth apps in the dashboard.
 - **Commands:** every action available through MCP has a command. Run `abusezero --help`, then `abusezero <command> --help` for its options. Public information commands, such as `abusezero pricing get` and `abusezero docs get quickstart`, need no sign-in.
 - **Input:** pass fields as options, such as `--expires-in-days 30`, or a JSON object with `--input file.json` or `--input -`.
 - **Output:** JSON by default. Add `--output table` for a readable table.
@@ -174,6 +174,10 @@ For apps that run local MCP servers, use `abusezero mcp`:
 ```
 
 On Windows, if the app can't find `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "abusezero@latest", "mcp"]`. The local server uses `ABUSEZERO_API_KEY` when set, then a machine client from `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET`, and otherwise your command-line sign-in. With none of them, it offers the public tools, which need no sign-in. Run `abusezero login` while the app is open, and the server picks up the sign-in without a restart. Apps that haven't signed in can also connect to `https://mcp.abusezero.com/mcp/public` for the public tools.
+
+## Upgrade to 0.15.0
+
+`skippedEvaluations()` lists your workspace's skipped evaluations, each with its claim ID, and calls `GET /v1/skipped-evaluations`. The CLI adds `abusezero skipped-evaluations list`. Both need the `operations:general` scope. `createWebhookEndpoint()` returns the endpoint's signing secret once, as `secret`. The CLI's device sign-in shows a link with the code already filled in and says how long the code works. CLI errors now name the field that needs fixing. Nothing else changes, and pages that load the standalone script at its `0.14.1` address keep working.
 
 ## Upgrade to 0.14.1
 

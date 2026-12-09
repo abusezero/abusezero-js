@@ -268,6 +268,15 @@ declare class AbuseZero {
     evaluationFilters(input?: {
         days?: number;
     }): Promise<Record<string, unknown>>;
+    /** Skipped evaluations, newest first: each one's claim ID, benefit key, skip reason and time. Each is kept for the
+     * workspace's data retention period. Filter by `benefit` (a benefit key), `reason` or `days` (1-90, 7 by default). */
+    skippedEvaluations(input?: {
+        benefit?: string;
+        reason?: KnownSkippedReason;
+        days?: number;
+        limit?: number;
+        cursor?: string;
+    }): Promise<Record<string, unknown>>;
     evaluationGraph(id: string): Promise<Record<string, unknown>>;
     evaluationEvidence(id: string): Promise<Record<string, unknown>>;
     outcomes(input?: Record<string, unknown>): Promise<Record<string, unknown>>;
@@ -429,7 +438,7 @@ declare class AbuseZero {
         cursor?: string;
     }): Promise<Record<string, unknown>>;
     getWebhookEndpoint(id: string): Promise<Record<string, unknown>>;
-    /** Adds an endpoint. Its signing secret isn't in the response: read it with `webhookSigningSecret()`. */
+    /** Adds an endpoint. Its signing secret is in this response only, as `secret`, so store it right away. Reading it again with `webhookSigningSecret()` needs `operations:management`. */
     createWebhookEndpoint(input: {
         url: string;
         events: string[];
