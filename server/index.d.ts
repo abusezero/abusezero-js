@@ -59,7 +59,7 @@ type EvaluationRequest = {
     } | null;
     identifiers?: {
         device_id?: string;
-        /** The value the browser SDK returned, or `unavailable:not_loaded` when your consent tool kept it from loading. */
+        /** The value the browser SDK returned, or `unavailable:not_loaded` when it didn't load on the page. */
         device_token?: string;
         browser_cookie_id?: string;
         payment?: {
@@ -231,10 +231,13 @@ interface Options {
     fetch?: typeof fetch;
 }
 declare class AbuseZero {
-    private options;
+    #private;
     private transport;
     private base;
     constructor(options: Options);
+    toString(): string;
+    /** A client holds a credential, so serializing it throws. */
+    toJSON(): never;
     private request;
     /** Evaluates one claim. Pass the incoming Fetch `Request` as `options.request` to send it with the evaluation. */
     evaluate(input: EvaluationRequest, idempotencyKey: string, options?: {
@@ -529,10 +532,11 @@ declare class AbuseZero {
         keep_active: string;
         pause: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. */
+    /** Reloads each time `usage_percent` (75, 80 or 90; 75 when left out on turning it on) of the workspace's credits is
+     * used. `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. */
     setAutoReload(input: {
         enabled: boolean;
-        threshold: number | null;
+        usage_percent?: 75 | 80 | 90 | null;
         amount: number | null;
         currency?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
@@ -712,6 +716,7 @@ type OnboardingSession = {
     currency: string;
     credit_pack_amount: number | null;
     amount: number;
+    agent_setup_bonus_credits: number;
 };
 /** Where an onboarding session stands, and once the person paid, how to collect the sign-in for the new workspace. */
 type OnboardingStatus = {
@@ -720,6 +725,7 @@ type OnboardingStatus = {
     status: "waiting" | "ready" | "collected" | "declined" | "expired";
     expires_at: string;
     workspace: string | null;
+    agent_setup_bonus_credits: number | null;
     sign_in: {
         token_endpoint: string;
         grant_type: string;

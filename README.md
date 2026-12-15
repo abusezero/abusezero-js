@@ -30,13 +30,13 @@ export async function POST(request: Request) {
 }
 ```
 
-CommonJS uses `require("abusezero/server")`. Keep server imports and SECRET KEYS in your backend. The package has no root import; choose the entry point for your runtime.
+CommonJS uses `require("abusezero/server")`. Keep server imports and SECRET KEYS in your backend. The package has no root import; choose the entry point for your runtime. An `AbuseZero` client prints as `<AbuseZero>`, and `JSON.stringify` throws a `TypeError` for it, so its key or access token never shows in a log.
 
 On Node.js, the client keeps its connection to AbuseZero open for up to 50 idle seconds, so occasional evaluations skip opening a new one. When your app routes `fetch` through a proxy, the client sends its requests through `fetch` instead. You can also pass your own `fetch` in the options.
 
 ### Scopes
 
-RESTRICTED KEYS use `operations:general`, `operations:configuration` or both. The scopes are independent. Evaluations, evidence, outcome reports, imports, exports, user-history deletion, webhook test events and resending webhook deliveries use `operations:general`. Configuration changes use `operations:configuration`. A SECRET KEY holds both. API keys never hold `operations:management`: it needs an OAuth sign-in or a machine client. See [Scopes](https://docs.abusezero.com/docs/api-reference/authentication#scopes) for the full list.
+RESTRICTED KEYS use `operations:general`, `operations:configuration` or both. The scopes are independent. Evaluations, evidence, outcome reports, imports, exports, user-history deletion, webhook test events and resending webhook deliveries use `operations:general`. Configuration changes use `operations:configuration`. A SECRET KEY holds both. API keys never hold `operations:management`: it needs an OAuth sign-in or a machine client. See [Scopes](https://docs.abusezero.com/docs/api-reference/authentication?utm_source=npm&utm_medium=package#scopes) for the full list.
 
 ### Skipped evaluations
 
@@ -65,7 +65,7 @@ const event = verifyWebhook({
 
 `verifyWebhook()` checks an AbuseZero webhook request and returns its event. It throws `WebhookVerificationError` when the request isn't signed with the endpoint's `whsk_` secret, was changed, or is more than 5 minutes old (`toleranceSeconds` changes this). During a secret rotation, pass both secrets as an array; an entry that isn't set is skipped, so delete the old variable when the rotation ends rather than setting it to an empty value. A secret that isn't a complete `whsk_` signing secret throws a `TypeError` before the request is checked. Reply with a `2xx` status within 10 seconds and process the event afterwards. An event can arrive more than once: skip IDs you already handled.
 
-Add endpoints in **Developers → API & Webhooks → Webhooks**, or with `createWebhookEndpoint()`, whose response shows the endpoint's signing secret once, in `secret`. Reading it again with `webhookSigningSecret()` needs an OAuth sign-in or a machine client. The guide is at https://docs.abusezero.com/docs/guides/receive-webhooks.
+Add endpoints in **Developers → API & Webhooks → Webhooks**, or with `createWebhookEndpoint()`, whose response shows the endpoint's signing secret once, in `secret`. Reading it again with `webhookSigningSecret()` needs an OAuth sign-in or a machine client. The guide is at https://docs.abusezero.com/docs/guides/receive-webhooks?utm_source=npm&utm_medium=package.
 
 ### Errors
 
@@ -82,7 +82,7 @@ const abusezero = new AbuseZeroPublic();
 const quote = await abusezero.priceQuote({ plan: "pro", interval: "year" });
 ```
 
-Every method is listed at https://docs.abusezero.com/docs/tools/server-sdk#public-api.
+Every method is listed at https://docs.abusezero.com/docs/tools/server-sdk?utm_source=npm&utm_medium=package#public-api.
 ### Account status and events
 
 ```ts
@@ -95,7 +95,7 @@ for await (const page of abusezero.followEvents({ cursor: savedCursor })) {
 
 `accountStatus()` reads the workspace's credits, plan, limits and auto-reload. `integrationStatus()` says whether keys, the browser script, evaluations, outcome reports, webhooks and credits are working, with a next step for each part that needs one. Both need `operations:general`.
 
-Account events, such as `credits.low`, `payment.failed` and `member.joined`, reach every endpoint that subscribes to them, and always reach the events feed. `events({ cursor, wait })` reads one page and can wait up to 25 seconds for the next event. `followEvents()` keeps reading until its `signal` aborts. See https://docs.abusezero.com/docs/api-reference/events.
+Account events, such as `credits.low`, `payment.failed` and `member.joined`, reach every endpoint that subscribes to them, and always reach the events feed. `events({ cursor, wait })` reads one page and can wait up to 25 seconds for the next event. `followEvents()` keeps reading until its `signal` aborts. See https://docs.abusezero.com/docs/api-reference/events?utm_source=npm&utm_medium=package.
 
 ## Browser
 
@@ -121,7 +121,7 @@ const { deviceToken } = await observe({ key: "pk_…", claimId });
 For script-based integrations, load the standalone browser build with your PUBLISHABLE KEY in its address. It reports in by itself:
 
 ```html
-<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.15.0.js?key=pk_…"></script>
+<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.16.0.js?key=pk_…"></script>
 ```
 
 ## Command line
@@ -174,6 +174,14 @@ For apps that run local MCP servers, use `abusezero mcp`:
 ```
 
 On Windows, if the app can't find `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "abusezero@latest", "mcp"]`. The local server uses `ABUSEZERO_API_KEY` when set, then a machine client from `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET`, and otherwise your command-line sign-in. With none of them, it offers the public tools, which need no sign-in. Run `abusezero login` while the app is open, and the server picks up the sign-in without a restart. Apps that haven't signed in can also connect to `https://mcp.abusezero.com/mcp/public` for the public tools.
+
+## Upgrade to 0.16.0
+
+`setAutoReload()` takes `usage_percent`, `75`, `80` or `90`, in place of `threshold`: auto-reload runs each time that percentage of the workspace's credits is used. Left out, it's `75` when you turn auto-reload on. The CLI's `abusezero billing set-auto-reload` takes `--usage-percent` in place of `--threshold`. The API no longer accepts `threshold`.
+
+An `AbuseZero` client prints as `<AbuseZero>`, and `JSON.stringify` throws a `TypeError` for it, so its key or access token never shows in a log.
+
+`OnboardingSession` and `OnboardingStatus` include `agent_setup_bonus_credits`, the agent setup bonus. `abusezero billing credit-history` takes `agent_setup_bonus` as an `--activity` value. Nothing else changes, and pages that load the standalone script at its `0.15.0` address keep working.
 
 ## Upgrade to 0.15.0
 

@@ -1,11 +1,11 @@
 {
   "name": "abusezero",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "type": "module",
   "description": "The official AbuseZero SDK and CLI: abuse prevention API for SaaS.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "AbuseZero",
-  "homepage": "https://abusezero.com",
+  "homepage": "https://abusezero.com/?utm_source=npm&utm_medium=package",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/abusezero/abusezero-js.git"
