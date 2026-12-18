@@ -121,7 +121,7 @@ const { deviceToken } = await observe({ key: "pk_…", claimId });
 For script-based integrations, load the standalone browser build with your PUBLISHABLE KEY in its address. It reports in by itself:
 
 ```html
-<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.16.0.js?key=pk_…"></script>
+<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.16.1.js?key=pk_…"></script>
 ```
 
 ## Command line
@@ -189,7 +189,7 @@ An `AbuseZero` client prints as `<AbuseZero>`, and `JSON.stringify` throws a `Ty
 
 ## Upgrade to 0.14.1
 
-CLI commands that run at the same time renew the sign-in one at a time, and a short outage no longer ends it. It needs Node.js 22 or later, and uses `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` on Node.js 22.21 or later. The local MCP server (`abusezero mcp`) picks up a new sign-in without a restart and acts in your selected workspace. Nothing else changes, and pages that load the standalone script at its `0.14.0` address keep working.
+CLI commands that run at the same time renew the sign-in one at a time, and a short outage no longer ends it. It needs Node.js 22 or later, and uses `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` on Node.js 22.21 or later. The local MCP server (`abusezero mcp`) picks up a new sign-in without a restart and acts in your selected workspace. Billing follows the API's November changes. `buyCredits()` and `setAutoReload()` take `amount` in the currency's smallest unit (5000 is 50.00), with an optional `currency`, and `startOnboarding()` takes `credit_pack_amount`. `setAutoReload()` no longer takes a monthly limit, `setLowCreditAlert()` and `abusezero billing set-low-credit-alert` are removed, and `changeCurrency()` and `abusezero billing change-currency` change the workspace's currency. `contactSales()` takes the Enterprise form's answers. Pages that load the standalone script at its `0.14.0` address keep working.
 
 ## Upgrade to 0.14.0
 
