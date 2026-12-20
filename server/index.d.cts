@@ -334,6 +334,7 @@ declare class AbuseZero {
     requestExport(input: Record<string, unknown>, idempotencyKey: string): Promise<Record<string, unknown>>;
     dataDeletions(input?: Record<string, unknown>): Promise<Record<string, unknown>>;
     dryRunDataDeletion(input: Record<string, unknown>): Promise<Record<string, unknown>>;
+    /** With a person's `accessToken`, it waits for that person's approval first: give them `approval_url`, then read `approvalRequest()`. */
     requestDataDeletion(input: Record<string, unknown>, idempotencyKey: string): Promise<Record<string, unknown>>;
     /** The overview of the last 24 hours: evaluations, API requests and the latest evaluations. */
     overview(): Promise<Record<string, unknown>>;
@@ -404,11 +405,13 @@ declare class AbuseZero {
         limit?: number;
         cursor?: string;
     }): Promise<Record<string, unknown>>;
+    /** Waits for a person: give them `approval_url`, then read `approvalRequest()`. Its secret is in the first read after it's approved. */
     createMachineClient(input: {
         name: string;
         scopes: string[];
-    }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    rotateMachineClientSecret(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
+    }, idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Waits for a person: give them `approval_url`, then read `approvalRequest()`. The new secret is in the first read after it's approved. */
+    rotateMachineClientSecret(id: string, idempotencyKey: string): Promise<ApprovalRequest>;
     revokeMachineClient(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
     authorizedApps(input?: {
         view?: "mine" | "everyone";
@@ -420,20 +423,22 @@ declare class AbuseZero {
         limit?: number;
         cursor?: string;
     }): Promise<Record<string, unknown>>;
-    /** Member changes need a member's OAuth sign-in (`accessToken`), and follow that member's role. */
+    /** Member changes need an `accessToken`, from a person's sign-in or a machine client. Waits for a person: give them `approval_url`, then read `approvalRequest()`. */
     updateMember(id: string, input: {
         role?: "admin" | "developer" | "viewer";
         permissions?: string[];
-    }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    removeMember(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
+    }, idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Waits for a person: give them `approval_url`, then read `approvalRequest()`. */
+    removeMember(id: string, idempotencyKey: string): Promise<ApprovalRequest>;
     invitations(input?: {
         limit?: number;
         cursor?: string;
     }): Promise<Record<string, unknown>>;
+    /** Waits for a person: give them `approval_url`, then read `approvalRequest()`. */
     inviteMember(input: {
         email: string;
         role: "admin" | "developer" | "viewer";
-    }, idempotencyKey: string): Promise<Record<string, unknown>>;
+    }, idempotencyKey: string): Promise<ApprovalRequest>;
     resendInvitation(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
     cancelInvitation(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
     webhookEndpoints(input?: {
@@ -516,7 +521,7 @@ declare class AbuseZero {
     /** Saved payment methods: the default first, then the backup payment methods in order. */
     paymentMethods(): Promise<Record<string, unknown>>;
     billingDetails(): Promise<Record<string, unknown>>;
-    /** A payment's progress. `payment_page_url` is set when the bank asks the person to confirm it. */
+    /** A payment's progress. `payment_page_url` is set while it waits for the owner to approve it, or for their bank. */
     getPayment(id: string): Promise<Record<string, unknown>>;
     /** What a plan or billing period change costs now and at renewal. Nothing changes until it's confirmed. */
     quotePlanChange(input: {
@@ -525,7 +530,8 @@ declare class AbuseZero {
         promo_code?: string;
         currency?: string;
     }): Promise<Record<string, unknown>>;
-    updateBillingDetails(input: Record<string, unknown>, idempotencyKey: string): Promise<Record<string, unknown>>;
+    /** Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    updateBillingDetails(input: Record<string, unknown>, idempotencyKey: string): Promise<ApprovalRequest>;
     /** Over your plan limits: keep one benefit or member active and pause another. */
     chooseWhatStaysActive(input: {
         kind: "benefit" | "member";
@@ -533,36 +539,43 @@ declare class AbuseZero {
         pause: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
     /** Reloads each time `usage_percent` (75, 80 or 90; 75 when left out on turning it on) of the workspace's credits is
-     * used. `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. */
+     * used. `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's.
+     * Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
     setAutoReload(input: {
         enabled: boolean;
         usage_percent?: 75 | 80 | 90 | null;
         amount: number | null;
         currency?: string;
-    }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. */
-    buyCredits(amount: number, idempotencyKey: string, currency?: string): Promise<Record<string, unknown>>;
-    /** Changes the workspace's currency. The plan and credit packs switch at once, and nothing is charged when it changes. */
-    changeCurrency(currency: string, idempotencyKey: string): Promise<Record<string, unknown>>;
+    }, idempotencyKey: string): Promise<ApprovalRequest>;
+    /** `amount` is in the currency's smallest unit: 5000 is 50.00. `currency`, when sent, must be the workspace's. `promoCode` lowers the price, and the credits stay the same. Waits for the owner: give them `payment_page_url`, then read `getPayment()`. */
+    buyCredits(amount: number, idempotencyKey: string, currency?: string, promoCode?: string): Promise<Record<string, unknown>>;
+    /** Changes the workspace's currency. The plan and credit packs switch at once, and nothing is charged when it changes. Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    changeCurrency(currency: string, idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Waits for the owner: give them `payment_page_url`, then read `getPayment()`. */
     retryCreditPurchase(id: string, input: {
         payment_method_id?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** Confirms a quote for a higher plan on the same or a longer billing period, Builder to Pro or Scale included, or yearly billing on the same plan. */
+    /** Confirms a quote for a higher plan on the same or a longer billing period, Builder to Pro or Scale included, or yearly billing on the same plan. Waits for the owner: give them `payment_page_url`, then read `getPayment()`. */
     changePlan(quoteId: string, input: {
         payment_method_id?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    undoScheduledDowngrade(idempotencyKey: string): Promise<Record<string, unknown>>;
-    resumeSubscription(idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** Pays the overdue invoice, or the unpaid invoice with `invoice_number`. */
+    /** Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    undoScheduledDowngrade(idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    resumeSubscription(idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Pays the overdue invoice, or the unpaid invoice with `invoice_number`. Waits for the owner: give them `payment_page_url`, then read `getPayment()`. */
     payOverdueInvoice(input: {
         invoice_number?: string;
         payment_method_id?: string;
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
-    setDefaultPaymentMethod(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
-    moveBackupPaymentMethod(id: string, direction: "up" | "down", idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** The default payment method can't be removed. */
-    removePaymentMethod(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
-    redeemEnterprisePlanCode(code: string, idempotencyKey: string): Promise<Record<string, unknown>>;
+    /** Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    setDefaultPaymentMethod(id: string, idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    moveBackupPaymentMethod(id: string, direction: "up" | "down", idempotencyKey: string): Promise<ApprovalRequest>;
+    /** The default payment method can't be removed. Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    removePaymentMethod(id: string, idempotencyKey: string): Promise<ApprovalRequest>;
+    /** Waits for the owner: give them `approval_url`, then read `approvalRequest()`. */
+    redeemEnterprisePlanCode(code: string, idempotencyKey: string): Promise<ApprovalRequest>;
     /** With no saved payment method: a link for the owner to add one, or to add one and pay for an upgrade. Give the
      * owner `approval_url`, then read the link's status until it's `completed`, `declined` or `expired`. */
     createBillingApprovalLink(input: {
@@ -571,6 +584,9 @@ declare class AbuseZero {
         interval?: "month" | "year";
     }, idempotencyKey: string): Promise<Record<string, unknown>>;
     billingApprovalLink(id: string): Promise<Record<string, unknown>>;
+    /** A request a person approves: `waiting`, `completed`, `declined` or `expired`. Once it's `completed`, `result` is what
+     * the action returned. A new secret is in the first read only, so store it then. */
+    approvalRequest(id: string): Promise<ApprovalRequest>;
     /** The workspace's name, icon, time zone, website, product type and data retention. */
     workspaceSettings(): Promise<Record<string, unknown>>;
     updateWorkspaceSettings(input: WorkspaceSettingsChange, idempotencyKey: string): Promise<Record<string, unknown>>;
@@ -578,8 +594,8 @@ declare class AbuseZero {
     uploadWorkspaceIcon(image: string, idempotencyKey: string): Promise<Record<string, unknown>>;
     workspaceIconUpload(id: string): Promise<Record<string, unknown>>;
     removeWorkspaceIcon(idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** Shortening retention deletes older evaluation evidence for good. */
-    setDataRetention(evidenceDays: number, idempotencyKey: string): Promise<Record<string, unknown>>;
+    /** Shortening retention deletes older evaluation evidence for good. Waits for a person: give them `approval_url`, then read `approvalRequest()`. */
+    setDataRetention(evidenceDays: number, idempotencyKey: string): Promise<ApprovalRequest>;
     setupProgress(): Promise<Record<string, unknown>>;
     finishSetup(input: SetupAnswers, idempotencyKey: string): Promise<Record<string, unknown>>;
     dismissSetupGuide(idempotencyKey: string): Promise<Record<string, unknown>>;
@@ -597,11 +613,11 @@ declare class AbuseZero {
     runNotificationAction(id: string, action: string, idempotencyKey: string): Promise<Record<string, unknown>>;
     fixImportRow(id: string, row: number, cells: Partial<Record<ImportColumn, string>>, idempotencyKey: string): Promise<Record<string, unknown>>;
     skipImportRow(id: string, row: number, idempotencyKey: string): Promise<Record<string, unknown>>;
-    /** The password protects the export's ZIP files. AbuseZero never shows it again, so keep it somewhere safe. */
+    /** The password protects the export's ZIP files. AbuseZero never shows it again, so keep it somewhere safe. Waits for the person who signed in: give them `approval_url`, then read `approvalRequest()`. */
     requestWorkspaceExport(input: {
         password: string;
         encryption?: "standard" | "aes256";
-    }, idempotencyKey: string): Promise<Record<string, unknown>>;
+    }, idempotencyKey: string): Promise<ApprovalRequest>;
     workspaceExport(): Promise<Record<string, unknown>>;
     workspaceExportDownload(id: string): Promise<Record<string, unknown>>;
     deleteWorkspaceExport(id: string, idempotencyKey: string): Promise<Record<string, unknown>>;
@@ -732,6 +748,18 @@ type OnboardingStatus = {
         client_id: string;
     } | null;
 };
+/** What an action a person approves returns. `result` is null until it's `completed`. */
+type ApprovalRequest = {
+    object: "approval_request";
+    id: string;
+    action: string;
+    summary: string;
+    status: "waiting" | "completed" | "declined" | "expired";
+    approval_url: string | null;
+    expires_at: string | null;
+    completed_at: string | null;
+    result: Record<string, unknown> | null;
+};
 /** A page of the events feed. Each event has the same shape as a webhook request's body. */
 type EventPage = {
     object: "list";
@@ -795,4 +823,4 @@ declare function createCustomIdentifier(options: HashOptions & {
     };
 };
 
-export { AbuseZero, AbuseZeroError, AbuseZeroPublic, type AccessListEntryChange, type AccessListEntryInput, type AccessListResults, type AccessListWarning, type ClaimHistoryImport, type ClaimHistoryRow, type CsvImportInput, type EmailPreferencesChange, type Evaluation, type EvaluationDryRun, type EvaluationRequest, type EvaluationSubject, type EventPage, type ImportColumn, type IncomingRequest, type KeyedHash, type KnownSkippedReason, type OnboardingSession, type OnboardingStatus, type Options, type OutcomeResult, type OutcomeState, type ProductType, type Reason, type Risk, type SetupAnswers, type SignalAssessment, type SkippedEvaluation, type SuppliedInputs, type SupportTicketInput, type WebhookEvent, WebhookVerificationError, type WorkspaceSettingsChange, createCustomIdentifier, createPhoneHash, incomingRequestFrom, verifyWebhook };
+export { AbuseZero, AbuseZeroError, AbuseZeroPublic, type AccessListEntryChange, type AccessListEntryInput, type AccessListResults, type AccessListWarning, type ApprovalRequest, type ClaimHistoryImport, type ClaimHistoryRow, type CsvImportInput, type EmailPreferencesChange, type Evaluation, type EvaluationDryRun, type EvaluationRequest, type EvaluationSubject, type EventPage, type ImportColumn, type IncomingRequest, type KeyedHash, type KnownSkippedReason, type OnboardingSession, type OnboardingStatus, type Options, type OutcomeResult, type OutcomeState, type ProductType, type Reason, type Risk, type SetupAnswers, type SignalAssessment, type SkippedEvaluation, type SuppliedInputs, type SupportTicketInput, type WebhookEvent, WebhookVerificationError, type WorkspaceSettingsChange, createCustomIdentifier, createPhoneHash, incomingRequestFrom, verifyWebhook };

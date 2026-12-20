@@ -36,7 +36,24 @@ On Node.js, the client keeps its connection to AbuseZero open for up to 50 idle 
 
 ### Scopes
 
-RESTRICTED KEYS use `operations:general`, `operations:configuration` or both. The scopes are independent. Evaluations, evidence, outcome reports, imports, exports, user-history deletion, webhook test events and resending webhook deliveries use `operations:general`. Configuration changes use `operations:configuration`. A SECRET KEY holds both. API keys never hold `operations:management`: it needs an OAuth sign-in or a machine client. See [Scopes](https://docs.abusezero.com/docs/api-reference/authentication?utm_source=npm&utm_medium=package#scopes) for the full list.
+RESTRICTED KEYS use `operations:general`, `operations:configuration` or both. The scopes are independent. Evaluations, evidence, outcome reports, imports, exports, user-history deletion, webhook test events and resending webhook deliveries use `operations:general`. Configuration changes use `operations:configuration`. A SECRET KEY holds both. API keys never hold `operations:management`: it needs a person's OAuth sign-in. A machine client can't hold it either, but it can ask for [what a person approves](#actions-a-person-approves). See [Scopes](https://docs.abusezero.com/docs/api-reference/authentication?utm_source=npm&utm_medium=package#scopes) for the full list.
+
+### Actions a person approves
+
+Payments, changes to members and some other actions wait until [a person approves them](https://docs.abusezero.com/docs/api-reference/approval-requests?utm_source=npm&utm_medium=package#what-a-person-approves) in AbuseZero. The method returns an approval link: give it to the person, then read the result.
+
+```ts
+const asked = await abusezero.inviteMember({ email: "sam@example.com", role: "developer" }, "invite-sam");
+console.log(`Review and approve: ${asked.approval_url}`);
+
+// Later, after the person decides:
+const request = await abusezero.approvalRequest(String(asked.id));
+if (request.status === "completed") console.log(request.result);
+```
+
+`status` is `waiting`, `completed`, `declined` or `expired`. `buyCredits()`, `retryCreditPurchase()`, `changePlan()` and `payOverdueInvoice()` return a payment instead: give the workspace owner its `payment_page_url`, then read it with `getPayment(id)`.
+
+Use an `accessToken`, from a person's sign-in or a machine client. `requestDataDeletion()` is different: it waits for approval only with a person's sign-in, and an API key or a machine client deletes right away.
 
 ### Skipped evaluations
 
@@ -65,7 +82,7 @@ const event = verifyWebhook({
 
 `verifyWebhook()` checks an AbuseZero webhook request and returns its event. It throws `WebhookVerificationError` when the request isn't signed with the endpoint's `whsk_` secret, was changed, or is more than 5 minutes old (`toleranceSeconds` changes this). During a secret rotation, pass both secrets as an array; an entry that isn't set is skipped, so delete the old variable when the rotation ends rather than setting it to an empty value. A secret that isn't a complete `whsk_` signing secret throws a `TypeError` before the request is checked. Reply with a `2xx` status within 10 seconds and process the event afterwards. An event can arrive more than once: skip IDs you already handled.
 
-Add endpoints in **Developers → API & Webhooks → Webhooks**, or with `createWebhookEndpoint()`, whose response shows the endpoint's signing secret once, in `secret`. Reading it again with `webhookSigningSecret()` needs an OAuth sign-in or a machine client. The guide is at https://docs.abusezero.com/docs/guides/receive-webhooks?utm_source=npm&utm_medium=package.
+Add endpoints in **Developers → API & Webhooks → Webhooks**, or with `createWebhookEndpoint()`, whose response shows the endpoint's signing secret once, in `secret`. Reading it again with `webhookSigningSecret()` needs a person's OAuth sign-in. The guide is at https://docs.abusezero.com/docs/guides/receive-webhooks?utm_source=npm&utm_medium=package.
 
 ### Errors
 
@@ -121,7 +138,7 @@ const { deviceToken } = await observe({ key: "pk_…", claimId });
 For script-based integrations, load the standalone browser build with your PUBLISHABLE KEY in its address. It reports in by itself:
 
 ```html
-<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.16.1.js?key=pk_…"></script>
+<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.17.0.js?key=pk_…"></script>
 ```
 
 ## Command line
@@ -141,6 +158,7 @@ abusezero benefits list --output table
 - **Input:** pass fields as options, such as `--expires-in-days 30`, or a JSON object with `--input file.json` or `--input -`.
 - **Output:** JSON by default. Add `--output table` for a readable table.
 - **Changes:** each change prints its idempotency key. Retry with `--idempotency-key <key>` to repeat it safely. Permanent actions ask you to confirm; add `--yes` in scripts.
+- **Actions a person approves:** payments, changes to members and some other actions print an approval link. Give it to the person, then read the result with `abusezero approvals get <id>`, or `abusezero billing payment <id>` for a payment.
 - **Exit codes:** 0 success, 1 failure, 2 invalid input, 3 sign-in needed, 4 permission denied, 5 not found, 6 conflict, 7 temporarily unavailable. When the sign-in service is unavailable, commands exit with 7 and your sign-in stays.
 - **Sign-in storage:** sign-ins are stored only on your computer, in a file only your account can read. A sign-in renews each time it's used and ends after one year unused. `abusezero logout` revokes the sign-in and deletes it.
 - **Environment variables:**
@@ -174,6 +192,18 @@ For apps that run local MCP servers, use `abusezero mcp`:
 ```
 
 On Windows, if the app can't find `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "abusezero@latest", "mcp"]`. The local server uses `ABUSEZERO_API_KEY` when set, then a machine client from `ABUSEZERO_CLIENT_ID` and `ABUSEZERO_CLIENT_SECRET`, and otherwise your command-line sign-in. With none of them, it offers the public tools, which need no sign-in. Run `abusezero login` while the app is open, and the server picks up the sign-in without a restart. Apps that haven't signed in can also connect to `https://mcp.abusezero.com/mcp/public` for the public tools.
+
+## Upgrade to 0.17.0
+
+Some actions now wait for a person to approve them on AbuseZero's own page. Nothing happens until they do:
+
+- **Money:** buying credits, retrying a purchase, changing plan, paying an overdue invoice, changes to auto-reload, payment methods, currency and billing details, undoing a downgrade, resuming a subscription and redeeming an Enterprise plan code.
+- **Access:** inviting, changing and removing members, and creating a machine client or rotating its secret.
+- **Data:** changing data retention, exporting the workspace's data, and deleting a user's history from a person's sign-in. With an API key or a machine client, deleting a user's history still happens right away.
+
+`buyCredits()`, `retryCreditPurchase()`, `changePlan()` and `payOverdueInvoice()` return a billing payment as before, with `requires_action` as its status and the page to open in `payment_page_url`. The others return an approval request, with `status: "waiting"` and the page to open in `approval_url`. Read it with `approvalRequest(id)`: once it's `completed`, `result` has what the action returned. A new machine client secret is there only the first time you read it.
+
+In the CLI, these commands print the page to open, and `abusezero approvals get` reads the request. Machine clients can't hold `operations:management` anymore: they ask, and a person approves. `buyCredits()` takes a promo code as its last argument, and `abusezero billing buy-credits` takes `--promo-code`. Nothing else changes, and pages that load the standalone script at its `0.16.1` address keep working.
 
 ## Upgrade to 0.16.0
 
