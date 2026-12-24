@@ -53,7 +53,7 @@ if (request.status === "completed") console.log(request.result);
 
 `status` is `waiting`, `completed`, `declined` or `expired`. `buyCredits()`, `retryCreditPurchase()`, `changePlan()` and `payOverdueInvoice()` return a payment instead: give the workspace owner its `payment_page_url`, then read it with `getPayment(id)`.
 
-Use an `accessToken`, from a person's sign-in or a machine client. `requestDataDeletion()` is different: it waits for approval only with a person's sign-in, and an API key or a machine client deletes right away.
+Use an `accessToken`, from a person's sign-in or a machine client. A machine client can't ask for a workspace data export, and it can ask for payments and billing changes only if the workspace owner created it. `requestDataDeletion()` is different: it waits for approval only with a person's sign-in, and an API key or a machine client deletes right away.
 
 ### Skipped evaluations
 
@@ -65,6 +65,7 @@ When a workspace can't run an evaluation, `evaluate()` and `dryRunEvaluation()` 
 | `billing_overdue` | The workspace doesn't have enough credits while a payment is overdue. |
 | `service_inactive` | The workspace can't run evaluations right now. |
 | `benefit_paused` | The benefit is paused because the workspace is over its plan's limits. |
+| `usage_limit_reached` | The workspace has reached its usage limit. Contact support@abusezero.com to raise it. |
 
 The workspace owner sees the credit balance and usage against plan limits and buys credits in **Workspace settings → Usage**, manages plans in **Workspace settings → Subscription**, and manages payments in **Workspace settings → Billing**. `usage()` reads the same balance. New reasons can be added within API `v1`, so handle a reason you don't recognize like any other skip.
 
@@ -138,7 +139,7 @@ const { deviceToken } = await observe({ key: "pk_…", claimId });
 For script-based integrations, load the standalone browser build with your PUBLISHABLE KEY in its address. It reports in by itself:
 
 ```html
-<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.17.0.js?key=pk_…"></script>
+<script type="module" src="https://abusezero.com/sdk/abusezero-browser-0.17.1.js?key=pk_…"></script>
 ```
 
 ## Command line
@@ -197,7 +198,7 @@ On Windows, if the app can't find `npx`, use `"command": "cmd"` with `"args": ["
 
 Some actions now wait for a person to approve them on AbuseZero's own page. Nothing happens until they do:
 
-- **Money:** buying credits, retrying a purchase, changing plan, paying an overdue invoice, changes to auto-reload, payment methods, currency and billing details, undoing a downgrade, resuming a subscription and redeeming an Enterprise plan code.
+- **Money:** buying credits, retrying a purchase, changing plan, paying an overdue invoice, changes to auto-reload, payment methods, currency and billing details, undoing a downgrade, resuming a subscription and redeeming a custom plan code.
 - **Access:** inviting, changing and removing members, and creating a machine client or rotating its secret.
 - **Data:** changing data retention, exporting the workspace's data, and deleting a user's history from a person's sign-in. With an API key or a machine client, deleting a user's history still happens right away.
 

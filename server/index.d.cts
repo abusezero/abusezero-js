@@ -29,7 +29,7 @@ declare function verifyWebhook<T = Record<string, unknown>>(input: {
 }): WebhookEvent<T>;
 
 /** Skip reasons AbuseZero returns today. */
-type KnownSkippedReason = "billing_overdue" | "service_inactive" | "insufficient_credits" | "benefit_paused";
+type KnownSkippedReason = "billing_overdue" | "service_inactive" | "insufficient_credits" | "benefit_paused" | "usage_limit_reached";
 /** The evaluation didn't run, so there is no allow or deny. New reasons can appear within v1: handle a reason you don't recognize like any other skip. */
 type SkippedEvaluation = {
     status: "skipped";
@@ -501,9 +501,9 @@ declare class AbuseZero {
     }): Promise<Record<string, unknown>>;
     /** Credits used each day of the last 30 days, in the workspace's time zone. */
     dailyUsage(): Promise<Record<string, unknown>>;
-    /** The workspace's Enterprise plans and what each one adds. */
+    /** The workspace's custom plans and what each one adds. */
     enterprisePlans(): Promise<Record<string, unknown>>;
-    /** What an Enterprise plan code adds, without redeeming it. */
+    /** What a custom plan code adds, without redeeming it. */
     previewEnterprisePlanCode(code: string): Promise<Record<string, unknown>>;
     /** The workspace's referral link. It never changes. */
     getReferralLink(): Promise<Record<string, unknown>>;
@@ -681,7 +681,7 @@ declare class AbuseZeroPublic {
     versions(): Promise<Record<string, unknown>>;
     serviceStatus(): Promise<Record<string, unknown>>;
     contacts(): Promise<Record<string, unknown>>;
-    /** Asks the sales team about an Enterprise plan. Give a company or a message; the other answers are optional.
+    /** Asks the sales team about a custom plan. Give a company or a message; the other answers are optional.
      * Retrying with the same key and answers sends nothing new. */
     contactSales(input: {
         name: string;
