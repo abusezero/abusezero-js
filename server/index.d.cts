@@ -28,7 +28,7 @@ declare function verifyWebhook<T = Record<string, unknown>>(input: {
     now?: Date;
 }): WebhookEvent<T>;
 
-/** Skip reasons AbuseZero returns today. */
+/** The skip reasons AbuseZero returns. */
 type KnownSkippedReason = "billing_overdue" | "service_inactive" | "insufficient_credits" | "benefit_paused" | "usage_limit_reached";
 /** The evaluation didn't run, so there is no allow or deny. New reasons can appear within v1: handle a reason you don't recognize like any other skip. */
 type SkippedEvaluation = {
@@ -512,7 +512,7 @@ declare class AbuseZero {
         limit?: number;
         cursor?: string;
     }): Promise<Record<string, unknown>>;
-    /** The workspace owner only, as for every call below: the next charge. */
+    /** The next charge. This and the billing calls below are for the workspace owner only. */
     upcomingCharge(): Promise<Record<string, unknown>>;
     /** Invoices, newest first, each with its secure payment page link. */
     invoices(input?: {

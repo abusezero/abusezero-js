@@ -101,6 +101,15 @@ const quote = await abusezero.priceQuote({ plan: "pro", interval: "year" });
 ```
 
 Every method is listed at https://docs.abusezero.com/docs/tools/server-sdk?utm_source=npm&utm_medium=package#public-api.
+
+### Dry runs, lists and reports
+
+- `dryRunEvaluation()` calls `POST /v1/evaluations/dry-run`, and `dryRunDataDeletion()` calls `POST /v1/data-deletions/dry-run`. Both need the `operations:general` scope.
+- Allow and block lists list each value once. `benefit_ids` holds the benefits an entry covers, and an empty list means every benefit. `updateAccessListEntry()` changes an entry's list, benefits, reason or expiry. Adding or updating an entry returns `warnings` when a block entry keeps it from taking effect.
+- Each benefit has one value, `config.value`, `{ amount, currency }`. `currency` is one of the supported codes, such as `USD`. Others return `CURRENCY_NOT_SUPPORTED`.
+- `benefitValue({ days, currency, benefit })` reads the **Delivered** and **Saved** totals, in US dollars unless you choose another supported currency.
+- `denialReasons({ days, benefit })` reads why claims were denied: the denied evaluations grouped by their `reason.code`, largest first.
+
 ### Account status and events
 
 ```ts
@@ -220,29 +229,11 @@ An `AbuseZero` client prints as `<AbuseZero>`, and `JSON.stringify` throws a `Ty
 
 ## Upgrade to 0.14.1
 
-CLI commands that run at the same time renew the sign-in one at a time, and a short outage no longer ends it. It needs Node.js 22 or later, and uses `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` on Node.js 22.21 or later. The local MCP server (`abusezero mcp`) picks up a new sign-in without a restart and acts in your selected workspace. Billing follows the API's November changes. `buyCredits()` and `setAutoReload()` take `amount` in the currency's smallest unit (5000 is 50.00), with an optional `currency`, and `startOnboarding()` takes `credit_pack_amount`. `setAutoReload()` no longer takes a monthly limit, `setLowCreditAlert()` and `abusezero billing set-low-credit-alert` are removed, and `changeCurrency()` and `abusezero billing change-currency` change the workspace's currency. `contactSales()` takes the Enterprise form's answers. Pages that load the standalone script at its `0.14.0` address keep working.
+CLI commands that run at the same time renew the sign-in one at a time, and a short outage no longer ends it. It needs Node.js 22 or later, and uses `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` on Node.js 22.21 or later. The local MCP server (`abusezero mcp`) picks up a new sign-in without a restart and acts in your selected workspace. `buyCredits()` and `setAutoReload()` take `amount` in the currency's smallest unit (5000 is 50.00), with an optional `currency`, and `startOnboarding()` takes `credit_pack_amount`. `setAutoReload()` no longer takes a monthly limit, `setLowCreditAlert()` and `abusezero billing set-low-credit-alert` are removed, and `changeCurrency()` and `abusezero billing change-currency` change the workspace's currency. `contactSales()` takes the Enterprise form's answers. Pages that load the standalone script at its `0.14.0` address keep working.
 
 ## Upgrade to 0.14.0
 
 `getReferralLink()` reads your workspace's referral link, and `listReferrals()` lists who signed up with it. `getReferralLink()` calls `GET /v1/billing/referral-link`, and `listReferrals()` calls `GET /v1/billing/referrals`. Both need the `operations:general` scope. The CLI adds `abusezero billing referral-link` and `abusezero billing referrals`. Nothing else changes, and pages that load the standalone script at its `0.13.0` address keep working.
-
-## Upgrade to 0.13.0
-
-IDs are now 20-digit strings. Copy new IDs, replace API keys, and sign in or reconnect your apps. Old IDs and credentials no longer work. The API stays at `v1`.
-
-`dryRunEvaluation()` calls `POST /v1/evaluations/dry-run` and needs the `operations:general` scope. `dryRunDataDeletion()` calls `POST /v1/data-deletions/dry-run`.
-
-Allow and block lists list each value once:
-- Send `benefit_ids`, a list of benefit IDs, in place of `benefit_id`. An empty list means every benefit.
-- `email_exact` is removed. Use `email`.
-- `updateAccessListEntry()` changes an entry's list, benefits, reason or expiry.
-- Entries return `value` and `benefits`, and adding or updating one returns `warnings` when a block entry keeps it from taking effect.
-
-Each benefit has one value:
-- Send `config.value`, `{ amount, currency }`. It replaces the benefit's earlier value fields, which are removed. `currency` is one of the supported codes, such as `USD`; others return `CURRENCY_NOT_SUPPORTED`.
-- `benefitValue({ days, currency, benefit })` reads the **Delivered** and **Saved** totals, in US dollars unless you choose another supported currency.
-
-`denialReasons({ days, benefit })` reads why claims were denied: the denied evaluations grouped by their `reason.code`, largest first.
 
 ## License
 
